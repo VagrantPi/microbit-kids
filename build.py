@@ -92,6 +92,8 @@ def update_zhuyin_font():
     for path in glob.glob(os.path.join(REPO, "*.html")) + [os.path.join(REPO, "app.js")]:
         with open(path, encoding="utf-8") as f:
             text = f.read()
+        if path.endswith(".html"):        # 預先畫好的積木圖用 MakeCode 自己的字型，不會用到注音字型
+            text = re.sub(r"<svg\b.*?</svg>", "", text, flags=re.S)
         if path.endswith(".js"):          # 註解不會顯示，不要讓它把字型撐大
             text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
             text = re.sub(r"(?m)(^|\s)//.*$", "", text)
@@ -129,8 +131,9 @@ def update_zhuyin_font():
         f.write("".join(sorted(keep)))
     return True
 
-def head(title, blocks=False):
-    """blocks=True：這頁有積木圖，要載入 MakeCode 渲染器。
+def head(title, blocks=False, blockcss=False):
+    """blocks=True：這頁還有沒預先畫好的積木，要載入 MakeCode 渲染器。
+    blockcss=True：這頁有積木圖（預先畫好的也算），要載入 blocks.css（渲染器平常自己插進頁面的樣式）。
     PXT_LANG cookie 必須在渲染器載入「之前」設好，不然積木會變英文（實測乾淨瀏覽器 A/B 過）。
     用 async：同步載入外部 script 會卡住整頁，離線時更會卡到逾時。"""
     embed = ('<script>document.cookie="PXT_LANG=zh-TW; path=/; max-age=31536000; SameSite=Lax"</script>\n'
@@ -142,6 +145,8 @@ def head(title, blocks=False):
             '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
             f'<link rel="stylesheet" href="{GOOGLE_FONTS}">\n'
             f'<link rel="stylesheet" href="{_asset("style.css")}">\n'
+            + (f'<link rel="stylesheet" href="{_asset("blocks.css")}">\n'
+               if blockcss and os.path.exists(os.path.join(REPO, "blocks.css")) else '') +
             '<script>try{if(localStorage.getItem("mb_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");'
             'if(localStorage.getItem("mb_side")==="collapsed")document.documentElement.classList.add("side-collapsed");'
             'if(localStorage.getItem("mb_zhuyin")==="off")document.documentElement.classList.add("zy-off")}catch(e){}'
@@ -373,7 +378,8 @@ def zhuyin_of(text):
 
 # 這些標籤裡的字不插選擇器（積木原始碼、腳本、頁首）；行內標籤當成透明，其他標籤當斷點，
 # 不然「<b>重</b>複」會被切開比不到詞，跨段落又可能誤判。
-_IVS_SKIP = {"head", "script", "style", "code", "pre", "title", "textarea"}
+# svg：預先畫好的積木圖（2026-12-12）。積木上的字一個都不能動，選擇器插進去會改到積木。
+_IVS_SKIP = {"head", "script", "style", "code", "pre", "title", "textarea", "svg"}
 _IVS_INLINE = {"b", "i", "em", "strong", "u", "small", "sup", "sub", "span", "a", "mark", "s"}
 
 def add_ivs(doc):
@@ -406,7 +412,8 @@ def add_ivs(doc):
 
 
 def page(cur, body, title, lesson_attr=""):
-    return add_ivs(head(title, blocks=True) + f'<body{lesson_attr}>' + topbar(focus_btn=True, side_btn=True) +
+    # 積木全部預先畫好的頁面就不載 MakeCode 渲染器（約 2.2 MB），手機才不會等很久（2026-12-12）
+    return add_ivs(head(title, blocks='class="lang-block' in body, blockcss='class="prog mc"' in body) + f'<body{lesson_attr}>' + topbar(focus_btn=True, side_btn=True) +
             '<div class="wrap"><div class="layout">' + sidebar(cur) +
             '<main class="content">' + body + '</main></div></div>\n<script src="' + _asset("app.js") + '"></script></body></html>\n')
 
@@ -419,8 +426,35 @@ def page(cur, body, title, lesson_attr=""):
 #   mc()  ：片段 → class="lang-block"，不會被包進「當啟動時」
 #   mcp() ：完整程式 → class="lang-blocks"，頂層敘述會自動包進「當啟動時」、帽子積木照原樣
 # 注意音效一律用 tone_ts()：舊 API music.playTone() 會被畫成「演奏 音階…持續」，跟工具箱不一樣。
+# ---- 預先畫好的積木圖（2026-12-12）----
+# 使用者用手機開課程頁很慢：MakeCode 渲染器每頁要下載約 2.2 MB，再一塊一塊現場畫。
+# 所以改成建置時先畫好：prerender_blocks.py 用瀏覽器跑同一個官方渲染器，把畫出來的 SVG 存進
+# blocks/cache.json，這裡直接把 SVG 寫進 HTML。外觀還是 MakeCode 官方畫的，只是提早畫。
+# 快取鍵 = 語言 class ＋ 原始碼，程式一改鍵就變，舊圖不會被誤用。
+# 找不到的積木照舊輸出原始碼，頁面會退回現場渲染（不會壞），build 結束時會提醒去跑 prerender_blocks.py。
+BLOCK_CACHE_PATH = os.path.join(REPO, "blocks", "cache.json")
+try:
+    with open(BLOCK_CACHE_PATH, encoding="utf-8") as _f:
+        BLOCK_CACHE = json.load(_f)
+except FileNotFoundError:
+    BLOCK_CACHE = {}
+if os.environ.get("MB_BLOCK_CACHE") == "off":   # prerender_blocks.py --refresh：全部重畫
+    BLOCK_CACHE = {}
+BLOCK_MISS = set()
+
+def block_key(cls, src):
+    import hashlib
+    return hashlib.sha1(f"{cls}\n{src}".encode("utf-8")).hexdigest()[:16]
+
+def _mcblock(cls, src):
+    k = block_key(cls, src)
+    if k in BLOCK_CACHE:
+        return f'<div class="prog mc" data-k="{k}">{BLOCK_CACHE[k]}</div>'
+    BLOCK_MISS.add(k)
+    return f'<div class="prog mc" data-k="{k}"><pre><code class="{cls}">{esc(src)}</code></pre></div>'
+
 def mc(ts):
-    return f'<div class="prog mc"><pre><code class="lang-block">{esc(ts)}</code></pre></div>'
+    return _mcblock("lang-block", ts)
 
 def player(frames, loop=False, label="▶️ 按一下看它動", repeat=0):
     """小小 LED 播放器：frames = [(圖樣, 停留毫秒), ...]。
@@ -449,10 +483,10 @@ def sound_player(notes, label="🔊 按一下聽聲音"):
 def mcx(xml):
     """TypeScript 畫不出來的「單獨一塊」（例如 0 = 0、true、變數 x、0 + 0、空的當啟動時）用 Blockly XML。"""
     full = f'<xml xmlns="https://developers.google.com/blockly/xml">{xml}</xml>'
-    return f'<div class="prog mc"><pre><code class="lang-blocksxml">{esc(full)}</code></pre></div>'
+    return _mcblock("lang-blocksxml", full)
 
 def mcp(ts):
-    return f'<div class="prog mc"><pre><code class="lang-blocks">{esc(ts)}</code></pre></div>'
+    return _mcblock("lang-blocks", ts)
 
 def leds_ts(pattern):
     """把 HEART/STAR… 這種 #/. 圖案轉成 basic.showLeds 的樣板字串。"""
@@ -4423,6 +4457,11 @@ def build_all():
           + ("（未使用：" + "、".join(miss) + "）" if miss else "（全數用到）"))
     for g in GAMES:
         print(f"  {g['id']} {g['title']}：{len(set(g['uses']))} 塊")
+    if BLOCK_MISS:
+        print(f"⚠️  還有 {len(BLOCK_MISS)} 塊積木沒預先畫好，這些頁面會退回現場渲染（手機會慢）。"
+              "請跑：python3 prerender_blocks.py")
+    else:
+        print(f"積木圖：全部預先畫好（快取 {len(BLOCK_CACHE)} 塊）")
 
 if __name__ == "__main__":
     main()

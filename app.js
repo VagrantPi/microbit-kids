@@ -315,7 +315,15 @@ document.querySelectorAll('.lesson[data-lesson]').forEach(function(a){
 // 25 秒內沒畫出來（離線、被擋）就換成提示，不要把原始程式碼丟給孩子看。
 (function () {
   var SEL = 'code.lang-block, code.lang-blocks, code.lang-blocksxml';
-  if (!document.querySelector(SEL)) return;
+  // 積木全部在建置時預先畫好了（prerender_blocks.py）：不用等渲染器，直接宣告畫完，
+  // 圖鑑測驗看到 blocks-ready 就能出題。
+  if (!document.querySelector(SEL)) {
+    if (document.querySelector('.mc svg')) {
+      root.classList.add('blocks-ready');
+      document.dispatchEvent(new CustomEvent('mb:blocks-ready', { detail: { ok: true } }));
+    }
+    return;
+  }
   var done = false;
 
   function finish(ok) {
