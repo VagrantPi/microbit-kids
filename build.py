@@ -155,19 +155,25 @@ def head(title, blocks=False):
 def topbar(focus_btn=False, side_btn=False):
     """課程頁多一顆專注模式開關；首頁沒有步驟卡也沒有側邊欄，兩顆都不放。
     （首頁放 ☰ 會按了沒反應，卻把收合狀態寫進 localStorage，害其他頁的課程地圖消失。）"""
-    fb = ('<button class="iconbtn" id="focusBtn" title="專注模式" aria-label="切換專注模式">🎯</button>'
+    # 2026-12-12：圖示旁邊加字（.lbl）。孩子看不懂 🎯／ㄅ 是什麼，title 提示要滑鼠停住才出現，等於沒有。
+    # 手機寬度不夠，.lbl 在 style.css 藏起來，只留圖示。
+    fb = ('<button class="iconbtn" id="focusBtn" title="專注模式" aria-label="切換專注模式">'
+          '<span class="ic">🎯</span><span class="lbl">專心</span></button>'
           if focus_btn else '')
-    sbtn = ('<button class="iconbtn" id="sideBtn" title="收合選單" aria-label="收合選單">☰</button>'
+    sbtn = ('<button class="iconbtn" id="sideBtn" title="課程地圖" aria-label="打開或收起課程地圖">'
+            '<span class="ic">☰</span><span class="lbl">地圖</span></button>'
             if side_btn else '')
     # 注音開關：只有有步驟卡的頁面才有注音可開關，所以跟專注模式同一個條件
-    zb = ('<button class="iconbtn on" id="zyBtn" title="注音" aria-label="切換注音" aria-pressed="true">ㄅ</button>'
+    zb = ('<button class="iconbtn on" id="zyBtn" title="注音" aria-label="切換注音" aria-pressed="true">'
+          '<span class="ic">ㄅ</span><span class="lbl">注音</span></button>'
           if focus_btn else '')
     return ('<header class="bar"><div class="in">'
             + sbtn +
             '<a class="brand" href="index.html" style="text-decoration:none"><span class="chip">micro:bit</span><span class="wm"> 積木冒險</span></a>'
             '<span class="spacer"></span>'
             + fb + zb +
-            '<button class="iconbtn" id="themeBtn" title="換個顏色" aria-label="切換深淺色">🌙</button>'
+            '<button class="iconbtn" id="themeBtn" title="換個顏色" aria-label="切換深淺色">'
+            '<span class="ic">🌙</span><span class="lbl">晚上</span></button>'
             '</div></header>')
 
 def lesson_no(L):
@@ -193,7 +199,9 @@ def _sgroup(key, href, em, label, cur, subs, last=False):
             f'<div class="ssub">{rows}</div></div>')
 
 def sidebar(cur):
-    rows = ['<nav class="outline"><div class="cap">🗺️ 課程地圖</div>']
+    # .sideclose 只在手機抽屜裡出現（style.css），孩子不一定知道點旁邊暗暗的地方可以關
+    rows = ['<nav class="outline"><div class="cap">🗺️ 課程地圖'
+            '<button class="sideclose" type="button" aria-label="關起課程地圖">✕ 關起來</button></div>']
     # 圖鑑和遊戲區都不是「課」，所以不放進 LESSONS（免得課程編號跟著跑掉），單獨釘在最上面。
     # 積木入門和遊戲區底下各有好幾頁，做成抽屜（2026-10-17 使用者回報章節頁在側邊欄找不到）。
     rows.append(_sgroup("learn", "learn", "🧱", "積木入門", cur,
@@ -747,7 +755,7 @@ def nav_for(lid):
     return nav(prev, nxt)
 
 def done_badge():
-    return ('<span id="doneBadge" class="eyebrow" style="display:none;background:var(--go);margin-left:8px">🎉 這一課完成！</span>')
+    return ('<span id="doneBadge" class="eyebrow" style="display:none;background:var(--go-ink);color:#fff;margin-left:8px">🎉 這一課完成！</span>')
 
 def top(lid, label, title):
     L = [x for x in LESSONS if x["id"] == lid][0]
@@ -930,7 +938,7 @@ def build_blocks():
     body = (
         '<div class="crumb"><a href="index.html">課程地圖</a> / 積木圖鑑</div>'
         '<span class="eyebrow">認識積木</span>'
-        '<span id="dexBadge" class="eyebrow" style="display:none;background:var(--go);margin-left:8px">'
+        '<span id="dexBadge" class="eyebrow" style="display:none;background:var(--go-ink);color:#fff;margin-left:8px">'
         '🎉 全部收集完成！</span>'
         '<h1>🔍 積木圖鑑</h1>'
 
@@ -1954,57 +1962,96 @@ def build_learn():
         page("learn", body, "積木入門：一次認識一塊", ' data-lesson="learn"'))
 
 # ================= 首頁 =================
+def _led_cells(pattern):
+    """5×5 圖樣 → 25 個 <i>（亮的加 .on）。首頁那塊大 micro:bit 用。"""
+    rows = [r.ljust(5)[:5] for r in pattern.strip("\n").split("\n")]
+    return "".join(f'<i{" class=\"on\"" if ch == "#" else ""}></i>' for r in rows for ch in r)
+
+def hero_board():
+    """首頁主視覺：一塊可以按的 micro:bit（2026-12-12）。
+    按 A 出現笑臉、按 B 出現哭臉，跟第 3 課「按鈕魔法」做的事一模一樣，
+    孩子在首頁就先摸到「按按鈕 → 燈會變」。圖樣用上面實測過的 ICON_HAPPY／ICON_SAD／HEART。
+    A、B 是真的 <button>：鍵盤也按得到，報讀軟體也唸得出來。邏輯在 app.js 的 .mbhero 區塊。"""
+    faces = {k: "".join("1" if ch == "#" else "0" for ch in v.replace("\n", ""))
+             for k, v in (("idle", HEART), ("a", ICON_HAPPY), ("b", ICON_SAD))}
+    data = esc(json.dumps(faces))
+    pins = "".join(f'<span class="pin{" big" if big else ""}"><b>{t}</b></span>'
+                   for t, big in (("0", 1), ("", 0), ("1", 1), ("", 0), ("2", 1), ("", 0), ("3V", 1), ("", 0), ("GND", 1)))
+    return ('<div class="mbhero">'
+            f'<div class="mbboard" data-faces="{data}">'
+            '<span class="mblogo" aria-hidden="true"></span>'
+            '<button class="mbbtn" type="button" data-k="a" aria-label="按 A 按鈕：出現笑臉">A</button>'
+            f'<div class="mbleds" role="img" aria-label="micro:bit 的 25 顆燈">{_led_cells(HEART)}</div>'
+            '<button class="mbbtn" type="button" data-k="b" aria-label="按 B 按鈕：出現哭臉">B</button>'
+            f'<div class="mbpins" aria-hidden="true">{pins}</div>'
+            '</div>'
+            '<p class="mbhint" aria-live="polite">👆 按按看 <b>A</b> 和 <b>B</b>！</p>'
+            '</div>')
+
 def build_index():
-    cards = ['<div class="grid">']
-    for L in LESSONS:
+    # 冒險地圖：一站一課，沿著彎彎的小路往下走。做完的站蓋 ⭐，第一個還沒做的是「下一站」（app.js）。
+    # .lesson[data-lesson] 不能改，app.js 靠它找完成狀態。
+    stops = []
+    for i, L in enumerate(LESSONS):
         no = lesson_no(L)
+        side = "l" if i % 2 == 0 else "r"
+        mark = "準備" if L["id"] == "l0" else str(i)
+        inner = (f'<span class="no">{no}</span><span class="em">{L["em"]}</span>'
+                 f'<h3>{esc(L["short"])}</h3><p>{esc(L["sub"])}</p>')
         if L["status"] == "open":
-            cards.append(f'<a class="lesson" href="{L["id"]}.html" data-lesson="{L["id"]}">'
-                         f'<span class="no">{no}</span><span class="em">{L["em"]}</span>'
-                         f'<h3>{esc(L["short"])}</h3><p>{esc(L["sub"])}</p></a>')
+            card = f'<a class="lesson" href="{L["id"]}.html" data-lesson="{L["id"]}">{inner}</a>'
         else:
-            cards.append(f'<div class="lesson soon"><span class="no">{no}</span>'
-                         f'<span class="em">{L["em"]}</span><h3>{esc(L["short"])}</h3><p>{esc(L["sub"])}</p></div>')
-    cards.append('</div>')
+            card = f'<div class="lesson soon">{inner}</div>'
+        stops.append(f'<li class="stop {side}" data-stop="{L["id"]}"><span class="pinno" aria-hidden="true">{mark}</span>{card}</li>')
+    trail = ('<ol class="trail" aria-label="13 站冒險路線">'
+             '<li class="trail-end start" aria-hidden="true"><span>🚩 出發！</span></li>'
+             + "".join(stops) +
+             '<li class="trail-end goal-end" aria-hidden="true"><span>🏆 終點：你是小小創客了！</span></li></ol>')
+    how = ''.join(f'<div class="howcard"><span class="hn">{n}</span><span class="em">{e}</span><b>{t}</b><span>{d}</span></div>'
+                  for n, e, t, d in (
+                      ("1", "🗄️", "找抽屜", "有<b>顏色小圓點</b>告訴你積木在哪個抽屜"),
+                      ("2", "🧩", "拼起來", "照著圖拼，拼完<b>長這個樣子</b>就對了"),
+                      ("3", "👀", "看螢幕", "看到<b>該亮的燈</b>，打勾、往下一步")))
     body = (
-        '<div class="hero"><div class="mb">🤖</div>'
-        '<h1>micro:bit 積木冒險</h1>'
-        '<p class="lead">micro:bit 是一塊<b>真的小電腦</b>，只有餅乾那麼大。<br>'
-        '它會<b>亮燈</b>、會<b>唱歌</b>，還<b>感覺得到你在搖它</b>。<br>'
-        '你只要<b>拖積木</b>，就能叫它做事。一起來玩！</p>'
-        '<div class="pill"><span>🧩 拖積木就會</span><span>💡 馬上看到燈亮</span>'
-        '<span>👣 一次只做一小步</span><span>🎉 每一步都能打勾</span></div>'
+        '<section class="hero">'
+        '<div class="hero-tx">'
+        '<span class="eyebrow">給小小創客的第一堂程式課</span>'
+        '<h1>micro:bit<br><span class="hl">積木冒險</span></h1>'
+        '<p class="lead"><span class="nw">micro:bit 是一塊<b>真的小電腦</b>，</span><span class="nw">只有餅乾那麼大。</span>'
+        '<span class="nw">它會<b>亮燈</b>、會<b>唱歌</b>，</span><span class="nw">還<b>感覺得到你在搖它</b>。</span>'
+        '<span class="nw">你只要<b>拖積木</b>，</span><span class="nw">就能叫它做事！</span></p>'
+        '<div class="cta-row"><a class="btn p big" id="ctaGo" href="l0.html">🚀 <span class="ctat">從準備篇出發</span></a>'
+        '<a class="btn ghost big" href="learn.html">🧱 先認識積木</a></div>'
         '</div>'
-        + leds(HEART, "它會這樣跟你打招呼") + leds(SMILE, "還會對你微笑") +
-        '<h2>怎麼玩這份教材 🗺️</h2>'
-        '<div class="note"><span class="hd">一次只做一步，做完就打勾</span>'
-        '每一課都切成<b>幾個小步驟</b>。每一步都會告訴你：<br>'
-        '① 去<b>哪個抽屜</b>找積木（有顏色小圓點幫你認）<br>'
-        '② 拼完<b>長什麼樣子</b><br>'
-        '③ 螢幕上<b>應該看到什麼</b>——看到了才往下走 👀</div>'
-        '<h2>認識積木 ＆ 做遊戲 🎒</h2>'
+        + hero_board() +
+        '</section>'
+        '<h2 class="sec"><span class="secno">①</span>怎麼玩？一次只做一小步</h2>'
+        f'<div class="how">{how}</div>'
+        '<h2 class="sec"><span class="secno">②</span>裝備區：認識積木 ＆ 做遊戲</h2>'
+        '<div class="tools">'
         '<a class="bigcard learn" href="learn.html"><span class="em">🧱</span>'
         '<span class="tx"><b>積木入門</b>'
-        f'<span>還不太認得積木？<b>一次認識一塊</b>，共 {len(LEARN)} 塊。<br>'
-        '看它動一次、自己拖一次，做完才往下一塊 ✅</span></span>'
+        f'<span>還不太認得積木？<b>一次認識一塊</b>，共 {len(LEARN)} 塊。'
+        '看它動一次、自己拖一次 ✅</span></span>'
         '<span class="go">從這裡開始 →</span></a>'
         '<a class="bigcard" href="blocks.html"><span class="em">🔍</span>'
         '<span class="tx"><b>積木圖鑑</b>'
-        f'<span>把 {len(BLOCKS)} 塊積木看熟，上課就不用一直找。<br>'
-        '翻完再玩「這塊在哪個抽屜？」小測驗 🎯</span></span>'
+        f'<span>把 {len(BLOCKS)} 塊積木看熟，上課就不用一直找。'
+        '翻完再玩「這塊在哪個抽屜？」🎯</span></span>'
         '<span class="go">開始 →</span></a>'
         '<a class="bigcard game" href="101.html"><span class="em">🎮</span>'
         '<span class="tx"><b>101 遊戲區</b>'
-        f'<span>用積木做出 {len(GAMES)} 個<b>真的能玩</b>的小遊戲。<br>'
-        f'前面幾個<b>不用變數也不用座標</b>，做得完 👍 合計用到 {len(covered_ids())} / {len(BLOCKS)} 塊積木 🧱</span></span>'
+        f'<span>用積木做出 {len(GAMES)} 個<b>真的能玩</b>的小遊戲。'
+        '前面幾個<b>不用變數也不用座標</b> 👍</span></span>'
         '<span class="go">開始 →</span></a>'
-        '<h2>開始冒險 🚀</h2>'
-        '<p class="lead" style="margin-top:0">從<b>準備篇</b>開始，一關一關闖。</p>'
-        + "".join(cards) +
+        '</div>'
+        '<h2 class="sec"><span class="secno">③</span>冒險地圖：一站一站闖</h2>'
+        '<p class="lead" style="margin-top:0">從<b>準備篇</b>出發，做完一站就蓋一顆 ⭐。</p>'
+        + trail +
         '<footer>micro:bit 積木冒險 · 為小小創客打造 · 用 MakeCode 積木從零開始</footer>'
     )
     open(os.path.join(REPO, "index.html"), "w").write(add_ivs(
-        head("micro:bit 積木冒險 · 給小朋友的第一堂程式課") + "<body>" + topbar() +
+        head("micro:bit 積木冒險 · 給小朋友的第一堂程式課") + '<body class="home">' + topbar() +
         '<div class="wrap">' + body + '</div>\n<script src="' + _asset("app.js") + '"></script></body></html>\n'))
 
 # ================= 準備篇 =================

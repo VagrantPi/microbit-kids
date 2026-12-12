@@ -44,6 +44,10 @@
   --accent:#ff5b8a; --accent2:#ffb038; --go:#25c26e; --sky:#25b6e6;
   --shadow:0 10px 24px rgba(124,77,255,.14);
   --shadow2:0 6px 0 rgba(0,0,0,.10);
+  /* 2026-12-12 改版：「按得下去的東西才有深色外框＋厚陰影」，像玩具按鍵；說明框維持淡色細框。
+     --go-ink／--accent-ink：白字放在綠底、粉紅字放在淺底時用的深一點的版本，對比才過 WCAG AA。 */
+  --edge:#2f2a44; --go-ink:#12804a; --accent-ink:#d42a61;
+  --r-s:12px; --r-m:18px; --r-l:24px;
   /* MakeCode 積木分類色（實測 makecode.microbit.org zh-TW，勿憑印象改）*/
   --c-basic:#1E90FF; --c-event:#D400D4; --c-music:#E63022; --c-led:#5C2D91;
   --c-radio:#E3008C; --c-loop:#00AA00; --c-logic:#00A4A6; --c-var:#DC143C;
@@ -52,22 +56,27 @@
 html[data-theme=dark]{
   --bg:#1b1730; --bg2:#221c3d; --ink:#f4f0ff; --ink2:#c3bade; --muted:#6f6690;
   --card:#2a2347; --line:#3a3160; --shadow:0 10px 24px rgba(0,0,0,.4);
+  --edge:#0c0918; --accent-ink:#ff86ab;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:'Baloo 2','Fredoka',"PingFang TC","Noto Sans TC",system-ui,sans-serif;
-  background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),transparent),var(--bg);
+  /* 底圖：電路板的小圓點（很淡，只是質感，不搶內容）*/
+  background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),transparent),
+    radial-gradient(circle at 1.5px 1.5px,rgba(124,77,255,.10) 1.5px,transparent 0) 0 0/26px 26px,var(--bg);
   color:var(--ink);line-height:1.7;font-size:17px}
 
 /* ---- 頂端列 ---- */
 .bar{position:sticky;top:0;z-index:20;background:var(--brand);
-  background:linear-gradient(90deg,var(--brand),var(--accent));box-shadow:0 4px 16px rgba(124,77,255,.3)}
+  background:linear-gradient(90deg,var(--brand),#e8437a);box-shadow:0 4px 16px rgba(124,77,255,.3)}
 .bar .in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 18px}
 .brand{color:#fff;font-weight:800;font-size:22px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
 .brand .chip{background:#fff;color:var(--brand);border-radius:10px;padding:2px 8px;font-size:16px}
 .spacer{flex:1}
-.iconbtn{cursor:pointer;border:none;border-radius:12px;width:42px;height:42px;font-size:20px;
-  background:rgba(255,255,255,.22);color:#fff;transition:.15s}
+.iconbtn{cursor:pointer;border:none;border-radius:14px;min-width:44px;height:44px;font-size:20px;
+  background:rgba(255,255,255,.22);color:#fff;transition:.15s;padding:0 12px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit}
+.iconbtn .lbl{font-size:15px;font-weight:800;letter-spacing:.5px}
 .iconbtn:hover{background:rgba(255,255,255,.38);transform:translateY(-1px)}
 
 /* ---- 版面 ---- */
@@ -97,7 +106,7 @@ html.side-collapsed .side{display:none}
 .content{min-width:0}
 .crumb{color:var(--ink2);font-size:14px;font-weight:600;margin-bottom:10px}
 .crumb a{color:var(--brand);text-decoration:none}
-.eyebrow{display:inline-block;background:var(--accent2);color:#fff;font-weight:800;
+.eyebrow{display:inline-block;background:#ffd36b;color:#5a3500;font-weight:800;
   padding:4px 14px;border-radius:999px;font-size:14px;box-shadow:var(--shadow2)}
 h1{font-size:34px;margin:12px 0 6px;font-weight:800;line-height:1.2}
 h2{font-size:24px;margin:34px 0 12px;font-weight:800}
@@ -105,7 +114,7 @@ h3{font-size:19px;margin:22px 0 8px;font-weight:700;color:var(--brand)}
 .lead{color:var(--ink2);font-size:18px;margin:6px 0 18px}
 p{margin:10px 0}
 code{background:var(--bg2);border-radius:7px;padding:1px 7px;font-family:'Fredoka',monospace;
-  font-weight:600;color:var(--accent)}
+  font-weight:600;color:var(--accent-ink)}
 b{color:var(--ink)}
 a{color:var(--brand)}
 
@@ -114,22 +123,23 @@ a{color:var(--brand)}
   border:3px dashed var(--brand2);border-radius:22px;padding:18px 20px;margin:16px 0}
 html[data-theme=dark] .goal{background:linear-gradient(120deg,#3a2340,#2b2450)}
 .goal .big{font-size:46px;line-height:1}
-.goal h3{margin:0 0 2px;color:var(--accent)}
+.goal h3{margin:0 0 2px;color:var(--accent-ink)}
 .goal p{margin:0;color:var(--ink2)}
 
 /* ---- 卡片（首頁課程）---- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:18px}
-.lesson{display:block;text-decoration:none;color:var(--ink);background:var(--card);border-radius:22px;
-  padding:20px;border:3px solid var(--line);box-shadow:var(--shadow);transition:.18s;position:relative;overflow:hidden}
-.lesson:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 16px 30px rgba(124,77,255,.22)}
-.lesson .no{font-weight:800;color:var(--brand2);font-size:14px}
+.lesson{display:block;text-decoration:none;color:var(--ink);background:var(--card);border-radius:var(--r-l);
+  padding:20px;border:2.5px solid var(--edge);box-shadow:0 5px 0 var(--edge);transition:transform .18s,box-shadow .18s;position:relative;overflow:hidden}
+.lesson:hover{transform:translateY(-3px) rotate(-.6deg);box-shadow:0 8px 0 var(--edge)}
+.lesson:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
+.lesson .no{font-weight:800;color:var(--brand);font-size:14px}
 .lesson .em{font-size:44px;display:block;margin:2px 0 6px}
 .lesson h3{margin:0;color:var(--ink);font-size:20px}
 .lesson p{margin:4px 0 0;color:var(--ink2);font-size:15px}
-.lesson.soon{opacity:.62}
+.lesson.soon{opacity:.62;box-shadow:none;border-style:dashed}
 .lesson.soon::after{content:"即將推出 🔒";position:absolute;top:12px;right:-34px;transform:rotate(38deg);
   background:var(--muted);color:#fff;font-size:12px;font-weight:800;padding:3px 40px}
-.lesson.done .no::after{content:" ✓ 完成";color:var(--go)}
+.lesson.done .no::after{content:" ✓ 完成";color:var(--go-ink)}
 
 /* ---- MakeCode 積木 ---- */
 .prog{background:#efe9ff;border-radius:18px;padding:16px;margin:14px 0;border:3px solid #e2d8ff}
@@ -176,17 +186,20 @@ html[data-theme=dark] .check li.ok{background:#173322}
 
 /* ---- 下一步導覽 ---- */
 .nav{display:flex;gap:10px;margin:30px 0 0;flex-wrap:wrap}
-.btn{text-decoration:none;font-weight:800;border-radius:16px;padding:13px 20px;font-size:16px;
-  box-shadow:var(--shadow2);transition:.15s;display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer}
-.btn:hover{transform:translateY(-2px)}
+.btn{text-decoration:none;font-weight:800;border-radius:16px;padding:12px 20px;font-size:16px;min-height:48px;
+  border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge);transition:transform .12s,box-shadow .12s;
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--edge)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
 .btn.p{background:var(--brand);color:#fff}
-.btn.g{background:var(--go);color:#fff}
-.btn.ghost{background:var(--card);color:var(--ink);border:3px solid var(--line)}
+.btn.g{background:var(--go-ink);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.big{font-size:19px;padding:14px 26px;border-radius:20px}
 /* <button> 預設用瀏覽器字型（Arial），不會繼承頁面字型 → 上面的中文就沒有注音（圖鑑測驗的「下一題」踩過）*/
 button.btn{font-family:inherit}
 .sp{flex:1}
 
-footer{margin-top:34px;color:var(--muted);font-size:14px;text-align:center;font-weight:600}
+footer{margin-top:34px;color:var(--ink2);font-size:14px;text-align:center;font-weight:600}
 
 /* ---- 首頁英雄區 ---- */
 .hero{text-align:center;padding:14px 10px 6px}
@@ -211,14 +224,14 @@ footer{margin-top:34px;color:var(--muted);font-size:14px;text-align:center;font-
 html[data-theme=dark] .step.ok{background:#16311f}
 .step > .hd{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;
   background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;user-select:none}
-.step.ok > .hd{background:linear-gradient(90deg,var(--go),#5fd99a)}
+.step.ok > .hd{background:linear-gradient(90deg,#14894e,#1fa860)}
 .step > .hd .n{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--brand);
   font-weight:800;font-size:19px;display:grid;place-items:center;box-shadow:var(--shadow2)}
-.step.ok > .hd .n{color:var(--go)}
+.step.ok > .hd .n{color:var(--go-ink)}
 .step > .hd .t{font-weight:800;font-size:19px;flex:1;line-height:1.3}
 .step > .hd .sbox{flex:none;width:30px;height:30px;border-radius:9px;border:3px solid rgba(255,255,255,.75);
   display:grid;place-items:center;font-size:18px;font-weight:800;color:#fff}
-.step.ok > .hd .sbox{background:#fff;color:var(--go);border-color:#fff}
+.step.ok > .hd .sbox{background:#fff;color:var(--go-ink);border-color:#fff}
 .step .sbody{padding:6px 16px 16px}
 .step .sbody > p:first-child{margin-top:12px}
 
@@ -236,7 +249,7 @@ html[data-theme=dark] .find{background:#2f2752}
 .look{background:#fff8e1;border:3px dashed var(--accent2);border-radius:14px;
   padding:11px 15px;margin:12px 0;font-weight:600}
 html[data-theme=dark] .look{background:#3a3115}
-.look b{color:var(--accent);margin-right:7px}
+.look b{color:var(--accent-ink);margin-right:7px}
 
 
 /* 過關慶祝框 */
@@ -260,7 +273,7 @@ html[data-theme=dark] .step.folded > .hd{background:linear-gradient(90deg,#4a427
 .step.folded.ok{opacity:.78}
 .step.folded.ok > .hd{background:linear-gradient(90deg,#8fd8b0,#a9e3c4)}
 .step.folded > .hd .t{font-size:17px}
-.step.cur{box-shadow:0 0 0 4px rgba(124,92,255,.28),var(--shadow)}
+.step.cur{border-color:var(--brand);box-shadow:0 0 0 4px rgba(124,92,255,.22),var(--shadow)}
 
 /* 頂列的專注開關 */
 .iconbtn.on{background:var(--go);border-color:var(--go);color:#fff}
@@ -281,14 +294,16 @@ html[data-theme=dark] .adult{background:#241f3d}
 /* 首頁大入口 */
 .bigcard{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;
   background:linear-gradient(120deg,#fff3d6,#ffe9f3);border:3px solid #ffd08a;
-  border-radius:22px;padding:18px 20px;margin:14px 0;box-shadow:var(--shadow);transition:.15s}
-html[data-theme=dark] .bigcard{background:linear-gradient(120deg,#3a2f18,#3a1f2e);border-color:#7a5a2a}
-.bigcard:hover{transform:translateY(-2px)}
+  border-radius:22px;padding:18px 20px;margin:14px 0;transition:transform .15s,box-shadow .15s;
+  border-color:var(--edge);border-width:2.5px;box-shadow:0 5px 0 var(--edge)}
+html[data-theme=dark] .bigcard{background:linear-gradient(120deg,#3a2f18,#3a1f2e);border-color:var(--edge)}
+.bigcard:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--edge)}
+.bigcard:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
 .bigcard .em{font-size:44px;line-height:1;flex:none}
 .bigcard .tx{flex:1}
-.bigcard .tx b{display:block;font-size:21px;color:var(--accent);margin-bottom:3px}
+.bigcard .tx > b{display:block;font-size:21px;color:var(--accent-ink);margin-bottom:3px}
 .bigcard .tx span{color:var(--ink2);font-size:15.5px;line-height:1.6}
-.bigcard .go{flex:none;background:var(--go);color:#fff;font-weight:800;
+.bigcard .go{flex:none;background:var(--go-ink);color:#fff;font-weight:800;
   border-radius:999px;padding:8px 16px;white-space:nowrap}
 
 /* 進度條 */
@@ -346,14 +361,16 @@ html[data-theme=dark] .quiz .qblock{background:#2f2752}
 .quizopts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .qopt{display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:800;
   font-size:15.5px;cursor:pointer;background:var(--card);color:var(--ink);
-  border:3px solid var(--line);border-radius:14px;padding:12px 6px}
+  border:2.5px solid var(--edge);border-radius:14px;padding:12px 6px;min-height:48px;
+  box-shadow:0 3px 0 var(--edge);transition:transform .1s,box-shadow .1s}
 .qopt:hover{border-color:var(--brand)}
-.qopt.right{background:var(--go);border-color:var(--go);color:#fff}
+.qopt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.qopt.right{background:var(--go-ink);border-color:var(--edge);color:#fff}
 .qopt.wrong{background:#ffe3e3;border-color:#ff9d9d}
 html[data-theme=dark] .qopt.wrong{background:#4a2020;border-color:#8a4040}
 .qopt[disabled]{cursor:default}
 .qmsg{margin-top:13px;text-align:center;font-weight:800;font-size:17px;min-height:26px}
-.qmsg.ok{color:var(--go)}
+.qmsg.ok{color:var(--go-ink)}
 .qmsg.no{color:#e0484d}
 #qnext{display:block;margin:13px auto 0}
 
@@ -372,17 +389,18 @@ html[data-theme=dark] .qopt.wrong{background:#4a2020;border-color:#8a4040}
 @media(max-width:560px){ .bar .brand .wm{display:none} }
 
 /* ================= 101 遊戲區 ================= */
-.bigcard.game{background:linear-gradient(120deg,#e8f0ff,#f0e6ff);border-color:#a9c2f5}
-html[data-theme=dark] .bigcard.game{background:linear-gradient(120deg,#1e2748,#2b1f45);border-color:#3f4f86}
+.bigcard.game{background:linear-gradient(120deg,#e8f0ff,#f0e6ff)}
+html[data-theme=dark] .bigcard.game{background:linear-gradient(120deg,#1e2748,#2b1f45)}
 
 /* 三張遊戲卡 */
 .gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px;margin:14px 0}
 .gcard{position:relative;display:block;text-decoration:none;color:inherit;background:var(--card);
-  border:3px solid var(--line);border-radius:20px;padding:17px 16px 15px;
-  box-shadow:var(--shadow);transition:.15s}
-.gcard:hover{transform:translateY(-3px);border-color:var(--brand)}
+  border:2.5px solid var(--edge);border-radius:20px;padding:17px 16px 15px;
+  box-shadow:0 5px 0 var(--edge);transition:transform .15s,box-shadow .15s}
+.gcard:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--edge)}
+.gcard:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
 .gcard .em{font-size:40px;line-height:1;display:block}
-.gcard h3{margin:7px 0 3px;font-size:21px;color:var(--accent)}
+.gcard h3{margin:7px 0 3px;font-size:21px;color:var(--accent-ink)}
 .gcard p{margin:0 0 9px;color:var(--ink2);font-size:15px;line-height:1.6}
 .gcard .n{display:inline-block;background:var(--bg2);border-radius:999px;
   padding:3px 11px;font-size:13px;font-weight:800;color:var(--ink2)}
@@ -418,7 +436,7 @@ html[data-theme=dark] .usedhint{background:#2f2752}
 /* ================= 給孩子的選讀（跟給大人的 .adult 分開）================= */
 .optional{margin:12px 0;border:3px solid var(--line);border-radius:14px;
   background:var(--card);font-size:15px}
-.optional > summary{cursor:pointer;padding:10px 14px;font-weight:800;color:var(--accent);
+.optional > summary{cursor:pointer;padding:10px 14px;font-weight:800;color:var(--accent-ink);
   list-style:none;user-select:none}
 .optional > summary::-webkit-details-marker{display:none}
 .optional > summary::before{content:"▸ ";font-weight:800}
@@ -456,8 +474,8 @@ html[data-theme=dark] .moretag{background:#3a2f14;border-color:#7a5a2a;color:#f0
 .ledplay .playbtn:hover,.soundplay .playbtn:hover{border-color:var(--brand)}
 .ledplay.playing .playbtn,.soundplay.playing .playbtn{background:var(--go);border-color:var(--go);color:#fff}
 /* 首頁「積木入門」大卡 */
-.bigcard.learn{background:linear-gradient(120deg,#e8fff1,#e6f4ff);border-color:#8fd8b0}
-html[data-theme=dark] .bigcard.learn{background:linear-gradient(120deg,#14311f,#16283f);border-color:#2f6b4a}
+.bigcard.learn{background:linear-gradient(120deg,#e8fff1,#e6f4ff)}
+html[data-theme=dark] .bigcard.learn{background:linear-gradient(120deg,#14311f,#16283f)}
 
 /* ================= 偷看答案的關卡 ================= */
 /* 要打 answer 才展開。只擋 .optional.answer，其他選讀不受影響（邏輯在 app.js）*/
@@ -474,7 +492,7 @@ html[data-theme=dark] .bigcard.learn{background:linear-gradient(120deg,#14311f,#
   letter-spacing:2px;padding:10px 12px;margin-top:8px;border:3px solid var(--line);
   border-radius:12px;background:var(--bg);color:var(--ink)}
 .gate .gin:focus{outline:none;border-color:var(--brand)}
-.gate .gerr{color:var(--accent);font-weight:800;margin-top:8px}
+.gate .gerr{color:var(--accent-ink);font-weight:800;margin-top:8px}
 .gate .gbtns{display:flex;gap:10px;margin-top:14px}
 .gate .gbtns .btn{flex:1;text-align:center;font-family:inherit;font-size:16px;
   cursor:pointer;padding:11px 12px}
@@ -528,7 +546,7 @@ html[data-theme=dark] .bigcard.learn{background:linear-gradient(120deg,#14311f,#
 .sgroup.last{border-bottom:2px dashed var(--line);margin-bottom:5px;padding-bottom:5px}
 .shead{display:flex;align-items:center;gap:2px}
 .shead .lrow{flex:1;min-width:0}
-.scaret{flex:none;width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--ink2);
+.scaret{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink2);
   font:inherit;font-size:20px;line-height:1;cursor:pointer;transition:transform .15s,background .15s}
 .scaret:hover{background:var(--bg2)}
 .sgroup:not(.open) .scaret{transform:rotate(-90deg)}
@@ -542,3 +560,245 @@ html[data-theme=dark] .bigcard.learn{background:linear-gradient(120deg,#14311f,#
 .qcheck .key.kP{background:#b8860b;font-size:17px}
 .qcheck .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .qcheck .two .who{margin:0 0 4px;font-weight:800}
+
+/* ======================================================================
+   2026-12-12 改版：首頁主視覺、冒險地圖、手機抽屜、動態回饋
+   原則：按得下去的才有深色外框；動畫只在「孩子做了一件事」時出現，
+   而且系統開了「減少動態效果」就全部關掉（最下面）。
+   ====================================================================== */
+
+/* ---- 鍵盤操作看得到自己在哪 ---- */
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:10px}
+.bar :focus-visible{outline-color:#fff}
+
+/* ---- 段落標題 ---- */
+h2.sec{display:flex;align-items:center;gap:10px;font-size:26px;margin:46px 0 14px}
+h2.sec .secno{color:var(--accent-ink);font-size:1.15em;line-height:1}
+
+/* ---- 首頁英雄區：左字右板子 ---- */
+.home .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;
+  text-align:left;padding:34px 0 8px}
+.home .hero h1{font-size:clamp(42px,6.2vw,68px);line-height:1.04;margin:14px 0 12px;letter-spacing:.5px}
+.home .hero .hl{background:linear-gradient(transparent 60%,#ffd36b 60%,#ffd36b 92%,transparent 92%);padding:0 .08em}
+html[data-theme=dark] .home .hero .hl{background:linear-gradient(transparent 60%,#6b4ab8 60%,#6b4ab8 92%,transparent 92%)}
+.home .hero .lead{max-width:none;margin:0;font-size:19px;line-height:1.85}
+.nw{display:inline-block}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+
+/* ---- 一塊可以按的 micro:bit ---- */
+.mbhero{display:flex;flex-direction:column;align-items:center;gap:14px}
+.mbboard{position:relative;width:min(100%,410px);background:#1f1c2e;border-radius:30px 30px 16px 16px;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;
+  padding:40px 18px 0;border:3px solid var(--edge);
+  box-shadow:0 10px 0 var(--edge),0 30px 50px rgba(80,40,160,.28)}
+html[data-theme=dark] .mbboard{border-color:#000;box-shadow:0 10px 0 #000,0 30px 50px rgba(0,0,0,.5)}
+.mblogo{position:absolute;top:13px;left:50%;width:40px;height:20px;margin-left:-20px;
+  border:3px solid #d9b25b;border-radius:999px}
+.mblogo::before,.mblogo::after{content:"";position:absolute;top:4px;width:6px;height:6px;border-radius:50%;background:#d9b25b}
+.mblogo::before{left:5px}.mblogo::after{right:5px}
+.mbleds{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:8px}
+.mbleds i{width:22px;height:28px;border-radius:5px;background:#3d1a20;display:block;transition:background .12s,box-shadow .12s}
+.mbleds i.on{background:#ff4136;box-shadow:0 0 10px #ff3b30,0 0 3px #ffc2bb}
+.mbbtn{width:66px;height:66px;border-radius:16px;border:3px solid #0d0b16;cursor:pointer;
+  background:#3a3650;color:#fff;font:inherit;font-size:24px;font-weight:800;position:relative;
+  box-shadow:0 5px 0 #0d0b16;transition:transform .08s,box-shadow .08s}
+.mbbtn::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#14121e;z-index:0}
+.mbbtn{isolation:isolate}
+.mbbtn{text-shadow:0 1px 0 #000}
+.mbbtn:hover{background:#4a4566}
+.mbbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #0d0b16}
+/* 字要浮在黑色圓鈕上面 */
+.mbbtn{z-index:0}.mbbtn::before{z-index:-1}
+.mbpins{grid-column:1/-1;display:flex;align-items:flex-end;gap:5px;width:calc(100% + 36px);
+  margin:26px -18px 0;height:58px;padding:0 10px}
+.mbpins .pin{flex:1;height:30px;background:linear-gradient(#e6c36a,#b88a2e);border-radius:5px 5px 0 0}
+.mbpins .pin.big{flex:3;height:58px;border-radius:10px 10px 0 0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;position:relative}
+.mbpins .pin.big::before{content:"";width:16px;height:16px;border-radius:50%;background:#1f1c2e;box-shadow:inset 0 2px 0 rgba(0,0,0,.4)}
+.mbpins .pin b{font-size:12px;font-weight:800;color:#4a3410;line-height:1}
+.mbhint{margin:6px 0 0;font-weight:800;font-size:17px;color:var(--ink2);min-height:30px}
+
+/* ---- 怎麼玩：三張說明卡（不能點，所以是淡色細框）---- */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.howcard{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r-m);
+  padding:22px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.howcard .hn{position:absolute;top:-14px;left:16px;width:32px;height:32px;border-radius:50%;
+  background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center;font-size:17px}
+.howcard .em{font-size:38px;line-height:1.1}
+.howcard b{font-size:20px}
+.howcard span:last-child{color:var(--ink2);font-size:15.5px;line-height:1.6}
+
+/* ---- 練功房：三張大卡並排 ---- */
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tools .bigcard{flex-direction:column;align-items:flex-start;margin:0;height:100%}
+.tools .bigcard .tx{flex:1}
+.tools .bigcard .go{margin-top:4px}
+
+/* ---- 冒險地圖：一條彎彎的小路，左右交錯 ---- */
+.trail{list-style:none;padding:0;margin:26px 0 10px;position:relative;
+  display:flex;flex-direction:column}
+.trail::before{content:"";position:absolute;top:10px;bottom:10px;left:calc(50% - 20px);width:40px;z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='140'%3E%3Cpath d='M20 0 C36 35 36 35 20 70 S4 105 20 140' fill='none' stroke='%23b388ff' stroke-width='5' stroke-linecap='round' stroke-dasharray='1 12'/%3E%3C/svg%3E") repeat-y center top/40px 140px}
+.trail-end{display:flex;justify-content:center;position:relative;z-index:1;align-items:center}
+.trail-end.start{margin-bottom:6px}
+.trail-end.goal-end{margin-top:22px}
+.trail-end span{background:var(--brand);color:#fff;font-weight:800;font-size:17px;border-radius:999px;
+  padding:9px 20px;border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.trail-end.goal-end span{background:#ffd36b;color:#5a3500}
+.stop{position:relative;z-index:1;width:calc(50% - 48px)}
+/* 左右交錯：左站靠左、右站靠右，每一站往上疊一點，站點沿著小路等距排下去 */
+.stop.l{align-self:flex-start}
+.stop.r{align-self:flex-end}
+.stop + .stop{margin-top:-36px}
+.stop .lesson{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:16px 18px}
+.stop .lesson .em{grid-row:1/4;font-size:46px;margin:0}
+.stop .lesson h3{font-size:20px}
+.stop .lesson p{font-size:15px}
+.pinno{position:absolute;top:26px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:var(--card);color:var(--brand);font-weight:800;font-size:18px;border:3px solid var(--brand);z-index:2}
+.stop.l .pinno{right:-71px}
+.stop.r .pinno{left:-71px}
+.stop:first-of-type .pinno,.stop[data-stop="l0"] .pinno{font-size:13px}
+/* 做完的站：圓章變綠、蓋一顆星 */
+.stop.done .pinno{background:var(--go-ink);border-color:var(--go-ink);color:#fff}
+.trail .lesson.done .no::after{content:none}
+.stop.done .lesson::after{content:"⭐";position:absolute;top:10px;right:12px;font-size:26px;
+  transform:rotate(12deg)}
+/* 下一站：紫色外框＋上面一個小旗子 */
+.stop.next .lesson{border-color:var(--brand);box-shadow:0 5px 0 var(--brand),0 0 0 5px rgba(124,77,255,.18)}
+.stop.next .pinno{background:var(--brand);color:#fff}
+.stop.next::before{content:"下一站 👇";position:absolute;top:-30px;left:16px;background:var(--accent-ink);color:#fff;
+  font-weight:800;font-size:14px;border-radius:999px;padding:3px 12px;z-index:3}
+
+/* ---- 手機：首頁排成一欄、地圖變成左邊一條直路 ---- */
+@media(max-width:820px){
+  .home .hero{grid-template-columns:1fr;text-align:center;gap:22px;padding-top:18px}
+  .home .hero .lead{font-size:17.5px}
+  .cta-row{justify-content:center}
+  .how,.tools{grid-template-columns:1fr}
+  .tools .bigcard{flex-direction:row;align-items:center}
+  .trail{padding-left:64px}
+  .trail::before{left:3px}
+  .stop.l,.stop.r{width:100%;align-self:stretch}
+  .stop + .stop{margin-top:18px}
+  .how .howcard{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:18px 16px 14px}
+  .how .howcard .em{grid-row:1/3;font-size:34px}
+  .stop.l .pinno,.stop.r .pinno{left:-60px;right:auto}
+  .trail-end{justify-content:flex-start;margin-left:-64px}
+  .stop.next{margin-top:42px}
+  .stop.next:first-of-type{margin-top:36px}
+}
+@media(max-width:560px){
+  .tools .bigcard{flex-direction:column;align-items:flex-start}
+  .mbleds{gap:7px}.mbleds i{width:17px;height:22px}
+  .mbbtn{width:52px;height:52px;font-size:20px}
+  .mbboard{padding:34px 12px 0}
+  .mbpins{width:calc(100% + 24px);margin:20px -12px 0;height:46px}
+  .mbpins .pin.big{height:46px}
+  h2.sec{font-size:22px}
+  .stop .lesson .em{font-size:38px}
+  .iconbtn .lbl{display:none}
+  .iconbtn{padding:0;width:44px}
+}
+
+/* ---- 手機：課程地圖改成從左邊滑出來的抽屜 ---- */
+.scrim{display:none}
+@media(max-width:820px){
+  .side,html.side-collapsed .side{display:block;position:fixed;top:0;left:0;bottom:0;z-index:45;
+    width:min(330px,86vw);margin:0;padding:12px;overflow:auto;background:var(--bg);
+    transform:translateX(-105%);transition:transform .25s ease;box-shadow:8px 0 30px rgba(20,16,40,.25);
+    visibility:hidden}
+  html.side-open .side{transform:none;visibility:visible}
+  html.side-open .scrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(20,16,40,.5)}
+  html.side-open body{overflow:hidden}
+}
+
+/* ---- 動態回饋（孩子做了事才動）---- */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:10px;height:16px;border-radius:3px;
+  animation:fall 1.6s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--rot));opacity:.9}}
+@media (prefers-reduced-motion:no-preference){
+  .step.ok > .hd .sbox{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .check li.ok .box{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .lesson:hover .em,.bigcard:hover .em,.gcard:hover .em,.howcard:hover .em{animation:wiggle .5s ease}
+  .stop.next .pinno{animation:beacon 1.8s ease-in-out infinite}
+  .mbboard:not([data-show]) .mbleds i.on{animation:beat 1.6s ease-in-out infinite}
+  .mbboard[data-show] .mbleds{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+  .home .hero > *{animation:rise .6s cubic-bezier(.2,.8,.3,1) both}
+  .home .hero > .mbhero{animation-delay:.12s}
+}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}60%{transform:rotate(8deg)}}
+@keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgba(124,77,255,.45)}60%{box-shadow:0 0 0 12px rgba(124,77,255,0)}}
+@keyframes beat{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .confetti{display:none}
+}
+/* 卡片跟路上的圓章之間補一段短虛線：這一站是掛在路上的 */
+.stop::after{content:"";position:absolute;top:47px;width:26px;height:0;border-top:3px dotted var(--brand2);z-index:0}
+.stop.l::after{right:-26px}
+.stop.r::after{left:-26px}
+@media(max-width:820px){ .stop.l::after,.stop.r::after{left:-16px;right:auto;width:16px} }
+/* 手機：兩顆主按鈕並排，讓那塊 micro:bit 盡量留在第一個畫面裡 */
+@media(max-width:560px){
+  .cta-row{flex-wrap:nowrap;gap:8px}
+  .cta-row .btn.big{font-size:16px;padding:12px 14px;flex:1;justify-content:center;white-space:nowrap}
+}
+/* 抽屜的「關起來」：桌機沒有抽屜，不顯示 */
+.outline .cap{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sideclose{display:none}
+@media(max-width:820px){
+  .sideclose{display:inline-flex;align-items:center;font:inherit;font-weight:800;font-size:14px;cursor:pointer;
+    background:var(--card);color:var(--ink);border:2.5px solid var(--edge);border-radius:999px;
+    padding:6px 12px;min-height:40px;box-shadow:0 3px 0 var(--edge)}
+  .side{padding-top:14px}
+}
+/* 手機頂列：圖示在上、小字在下（像 App 的分頁列），四顆剛好擺得下，孩子還是看得懂每顆是什麼 */
+@media(max-width:560px){
+  .bar .in{gap:6px;padding:10px 12px}
+  .iconbtn{flex-direction:column;gap:1px;width:52px;height:52px;padding:0;font-size:18px}
+  .iconbtn .lbl{display:block;font-size:11.5px;line-height:1}
+}
+@media(max-width:820px){
+  /* 抽屜捲到「現在這一課」時，標題列和「關起來」要一直看得到 */
+  .side .outline .cap{position:sticky;top:-14px;z-index:2;background:var(--card);
+    margin:-14px -14px 0;padding:14px 14px 10px 22px;border-radius:20px 20px 0 0}
+}
+
+/* ---- 深色模式的對比補強 ---- */
+.stop.next::before{background:#d42a61}
+html[data-theme=dark] .lesson .no{color:#c3adff}
+html[data-theme=dark] .pinno{color:#c3adff;border-color:#9c7bff}
+html[data-theme=dark] .stop.next .pinno{color:#fff}
+
+/* ---- 其他可以按的東西也統一成「深色外框＋厚陰影」---- */
+.modes .mode,.dextab,.ledplay .playbtn,.soundplay .playbtn,.check:not(.auto) li{
+  border:2.5px solid var(--edge);box-shadow:0 3px 0 var(--edge);transition:transform .1s,box-shadow .1s}
+.modes .mode:active,.dextab:active,.ledplay .playbtn:active,.soundplay .playbtn:active,.check:not(.auto) li:active{
+  transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.modes .mode.cur{border-color:var(--edge)}
+.dextab{min-height:44px}
+.dextab.cur{border-color:var(--edge);background:#efe7ff;box-shadow:0 3px 0 var(--brand)}
+html[data-theme=dark] .dextab.cur{background:#3b2f6b}
+.check:not(.auto) li.ok{border-color:var(--edge)}
+.check:not(.auto) li:hover{border-color:var(--brand)}
+.dexcard{border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge);transition:transform .12s,box-shadow .12s}
+.dexcard:hover{box-shadow:0 6px 0 var(--edge)}
+.dexcard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.dexcard.seen{border-color:var(--go-ink);box-shadow:0 4px 0 var(--go-ink)}
+.dexcard.seen .box{background:var(--go-ink);border-color:var(--go-ink)}
+/* 平板（721～820px）：放得下左字右板子，不要提早排成一欄 */
+@media(min-width:721px) and (max-width:820px){
+  .home .hero{grid-template-columns:1.05fr .95fr;text-align:left;gap:24px}
+  .cta-row{justify-content:flex-start}
+}
+@media(min-width:641px) and (max-width:820px){
+  .how{grid-template-columns:repeat(3,1fr)}
+  .how .howcard{display:flex;padding:22px 16px 16px}
+}
+@media(min-width:641px) and (max-width:820px){ .how .howcard{align-items:flex-start} }
+/* 深色模式：紫色文字在深底上太暗（約 3:1），換成淡紫 */
+html[data-theme=dark] :is(.crumb a,.find .bname,.content p a,.outline .cap){color:#c3adff}

@@ -4,10 +4,20 @@ var root = document.documentElement;
 // 深/淺色（記住選擇）
 try { if (localStorage.getItem('mb_theme') === 'dark') root.setAttribute('data-theme', 'dark'); } catch (e) {}
 var tb = document.getElementById('themeBtn');
+// 按鈕上寫的是「按下去會變成什麼」：現在是白天就顯示 🌙 晚上
+function themeSync() {
+  if (!tb) return;
+  var dark = root.getAttribute('data-theme') === 'dark';
+  var ic = tb.querySelector('.ic'), lb = tb.querySelector('.lbl');
+  if (ic) ic.textContent = dark ? '☀️' : '🌙';
+  if (lb) lb.textContent = dark ? '白天' : '晚上';
+}
+themeSync();
 if (tb) tb.onclick = function () {
   var cur = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   root.setAttribute('data-theme', cur);
   try { localStorage.setItem('mb_theme', cur); } catch (e) {}
+  themeSync();
 };
 
 // 注音開／關（預設開、記住選擇）。開著時只有步驟卡這些「他動手時要讀的地方」有注音，
@@ -30,15 +40,38 @@ if (zb) zb.onclick = function () {
 // 側邊欄收合
 try { if (localStorage.getItem('mb_side') === 'collapsed') root.classList.add('side-collapsed'); } catch (e) {}
 var sb = document.getElementById('sideBtn');
-if (sb) sb.onclick = function () {
-  var c = root.classList.toggle('side-collapsed');
-  try { localStorage.setItem('mb_side', c ? 'collapsed' : 'open'); } catch (e) {}
-};
+// 手機（≤820px）：側邊欄是從左邊滑出來的抽屜，預設收著，教材一打開就看得到（2026-12-12）。
+// 以前手機是把整份課程地圖疊在教材上面，孩子要滑過十幾列才找到今天的課。
+// 抽屜開關不寫 localStorage：每次進新的一頁都該先看到教材。桌機照舊記住收合狀態。
+var mqNarrow = window.matchMedia ? window.matchMedia('(max-width:820px)') : { matches: false };
+var scrim = null;
+function drawer(open) {
+  root.classList.toggle('side-open', open);
+  if (sb) sb.setAttribute('aria-expanded', open ? 'true' : 'false');
+  // 打開時把「現在這一課」捲到抽屜中間。不用 scrollIntoView：它會連整頁一起捲。
+  var side = document.querySelector('.side'), c = document.querySelector('.side .lrow.cur');
+  if (open && side && c) side.scrollTop = c.offsetTop - side.clientHeight / 2;
+}
+var sc = document.querySelector('.sideclose');
+if (sc) sc.onclick = function () { drawer(false); if (sb) sb.focus(); };
+if (sb) {
+  scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  scrim.onclick = function () { drawer(false); };
+  document.body.appendChild(scrim);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && root.classList.contains('side-open')) { drawer(false); sb.focus(); }
+  });
+  sb.onclick = function () {
+    if (mqNarrow.matches) { drawer(!root.classList.contains('side-open')); return; }
+    var c = root.classList.toggle('side-collapsed');
+    try { localStorage.setItem('mb_side', c ? 'collapsed' : 'open'); } catch (e) {}
+  };
+}
 
 // 側邊欄的抽屜（積木入門、101 遊戲區）：▾ 開合。正在看的頁面所在的抽屜（.here）一律打開，
-// 其他抽屜記住上次的選擇。手機的側邊欄疊在內容上面，自動展開會把教材推到很下面，
-// 所以手機一律照上次的選擇（預設收起）。
-var narrow = window.matchMedia && window.matchMedia('(max-width:820px)').matches;
+// 其他抽屜記住上次的選擇。（手機以前是例外：側邊欄疊在教材上面，自動展開會把教材推下去；
+// 2026-12-12 起手機的側邊欄改成滑出來的抽屜，不會推到教材，就跟桌機一樣自動展開。）
 document.querySelectorAll('.sgroup').forEach(function (g) {
   var k = 'mb_sg_' + g.getAttribute('data-g');
   var btn = g.querySelector('.scaret');
@@ -46,7 +79,7 @@ document.querySelectorAll('.sgroup').forEach(function (g) {
     g.classList.toggle('open', open);
     if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  if (narrow || !g.classList.contains('here')) {
+  if (!g.classList.contains('here')) {
     try { set(localStorage.getItem(k) === 'open'); } catch (e) {}
   }
   if (btn) btn.onclick = function () {
@@ -89,6 +122,30 @@ function markLessonDone(){
   try { if (all) localStorage.setItem(doneKey(lessonId), '1'); else localStorage.removeItem(doneKey(lessonId)); } catch(e){}
   var badge = document.getElementById('doneBadge');
   if (badge) badge.style.display = all ? 'inline-flex' : 'none';
+  // 剛剛才打完最後一個勾 → 撒一次彩帶。第一次呼叫是載入頁面，已經完成的課不要每次進來都撒。
+  if (all && lessonWasDone === false) celebrate();
+  lessonWasDone = all;
+}
+var lessonWasDone = null;
+// 完成彩帶：純 CSS 動畫、不出聲音、1.6 秒後自己清掉。
+// 孩子的系統設定「減少動態效果」時完全不撒（style.css 也會把 .confetti 藏起來，兩邊都擋）。
+function celebrate(){
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  var colors = ['#7c4dff', '#ff5b8a', '#ffb038', '#25c26e', '#25b6e6'];
+  for (var i = 0; i < 36; i++) {
+    var p = document.createElement('i');
+    p.style.left = (Math.random() * 100) + '%';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = (Math.random() * 0.35) + 's';
+    p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    p.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(function(){ box.remove(); }, 2000);
 }
 document.querySelectorAll('.check:not(.auto) li').forEach(function(li){
   var k = 'mb_chk_' + lessonId + '_' + li.getAttribute('data-k');
@@ -178,7 +235,9 @@ if (fb) {
   var syncFocusBtn = function(){
     var on = focusOn();
     fb.classList.toggle('on', on);
-    fb.textContent = on ? '🎯' : '📖';
+    // 只換圖示和字，不要用 fb.textContent（會把 .ic／.lbl 兩個 span 一起洗掉）
+    fb.querySelector('.ic').textContent = on ? '🎯' : '📖';
+    fb.querySelector('.lbl').textContent = on ? '專心' : '全部';
     fb.title = on ? '專注模式：開（一\u{E01E1}次只看一\u{E01E1}步）' : '專注模式：關（全部攤開）';
   };
   syncFocusBtn();
@@ -196,6 +255,59 @@ renderSteps();
 document.querySelectorAll('.lesson[data-lesson]').forEach(function(a){
   try { if (localStorage.getItem(doneKey(a.getAttribute('data-lesson'))) === '1') a.classList.add('done'); } catch(e){}
 });
+
+// 首頁冒險地圖：做完的站蓋 ⭐，第一個還沒做完的站是「下一站」，
+// 上面那顆「出發」按鈕也改成直接帶去下一站（2026-12-12）。
+(function(){
+  var stops = document.querySelectorAll('.trail .stop');
+  if (!stops.length) return;
+  var next = null, doneN = 0;
+  stops.forEach(function(st){
+    var a = st.querySelector('.lesson[data-lesson]');
+    var done = !!(a && a.classList.contains('done'));
+    st.classList.toggle('done', done);
+    if (done) doneN++;
+    else if (!next && a) next = st;
+  });
+  if (!next) return;   // 全部做完：沒有下一站
+  next.classList.add('next');
+  var cta = document.getElementById('ctaGo');
+  var a = next.querySelector('.lesson');
+  if (cta && a && doneN > 0) {
+    cta.href = a.getAttribute('href');
+    var t = cta.querySelector('.ctat');
+    if (t) t.textContent = '繼續冒險：' + next.querySelector('.no').textContent;
+  }
+})();
+
+// 首頁那塊可以按的 micro:bit：平常顯示愛心，按 A 笑臉、按 B 哭臉，3 秒後回到愛心。
+// 跟第 3 課「按鈕魔法」做的是同一件事，先讓孩子摸到「按按鈕 → 燈會變」。
+(function(){
+  var board = document.querySelector('.mbboard');
+  if (!board) return;
+  var faces;
+  try { faces = JSON.parse(board.getAttribute('data-faces')); } catch(e){ return; }
+  var cells = board.querySelectorAll('.mbleds i');
+  var hint = document.querySelector('.mbhint');
+  var timer = null;
+  function show(bits){
+    for (var i = 0; i < cells.length; i++) cells[i].classList.toggle('on', bits.charAt(i) === '1');
+  }
+  board.querySelectorAll('.mbbtn').forEach(function(btn){
+    btn.onclick = function(){
+      var k = btn.getAttribute('data-k');
+      show(faces[k]);
+      board.setAttribute('data-show', k);
+      if (hint) hint.innerHTML = k === 'a' ? '😀 按 <b>A</b>：笑臉！' : '😢 按 <b>B</b>：哭臉！';
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        show(faces.idle);
+        board.removeAttribute('data-show');
+        if (hint) hint.innerHTML = '這就是<b>第 3 課</b>會做的事 ✨';
+      }, 3000);
+    };
+  });
+})();
 
 // ===== 積木圖：交給 MakeCode 官方渲染器畫（外觀跟編輯器完全一樣）=====
 // head 已經先設好 PXT_LANG=zh-TW cookie，並用 async 載入 makecode.microbit.org/--embed。
