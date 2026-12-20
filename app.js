@@ -54,6 +54,12 @@ function drawer(open) {
 }
 var sc = document.querySelector('.sideclose');
 if (sc) sc.onclick = function () { drawer(false); if (sb) sb.focus(); };
+// 桌機：側邊欄比畫面長時會自己捲。裝備區排在主線課程下面（2026-12-20），
+// 在積木入門、遊戲區的頁面，現在這一頁會在清單很下面，一打開要先捲過去，孩子才知道自己在哪。
+if (!mqNarrow.matches) {
+  var sd = document.querySelector('.side'), cr = document.querySelector('.side .lrow.cur');
+  if (sd && cr && sd.scrollHeight > sd.clientHeight) sd.scrollTop = cr.offsetTop - sd.clientHeight / 2;
+}
 if (sb) {
   scrim = document.createElement('div');
   scrim.className = 'scrim';
@@ -935,6 +941,19 @@ document.querySelectorAll('.qcheck').forEach(function (box) {
     show('.fb.ok');
     nextq.hidden = false;
   }
+});
+
+// 側邊欄的主線課程：做完的後面加 ✓（跟首頁冒險地圖蓋星星看的是同一份 mb_done_<id>）
+document.querySelectorAll('.side .lrow[data-lesson]').forEach(function (a) {
+  try {
+    if (localStorage.getItem(doneKey(a.getAttribute('data-lesson'))) === '1' && !a.querySelector('.done')) {
+      var ck = document.createElement('span');
+      ck.className = 'done';
+      ck.textContent = '✓';
+      ck.setAttribute('aria-label', '做完了');
+      a.appendChild(ck);
+    }
+  } catch (e) {}
 });
 
 // 側邊欄的章節：通關過的後面加一顆 ⭐

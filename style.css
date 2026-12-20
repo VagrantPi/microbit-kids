@@ -802,3 +802,15 @@ html[data-theme=dark] .dextab.cur{background:#3b2f6b}
 @media(min-width:641px) and (max-width:820px){ .how .howcard{align-items:flex-start} }
 /* 深色模式：紫色文字在深底上太暗（約 3:1），換成淡紫 */
 html[data-theme=dark] :is(.crumb a,.find .bname,.content p a,.outline .cap){color:#c3adff}
+
+/* ---- 側邊欄分兩組（2026-12-20）：上面主線「冒險地圖」，下面補充「裝備區」---- */
+.lrow .done{color:var(--go-ink)}
+.lrow.cur .done{color:#fff}
+.outline .cap2{margin-top:10px;padding-top:14px;border-top:2px dashed var(--line);
+  color:var(--ink2);justify-content:flex-start}
+.outline .cap2 .capnote{font-weight:700;font-size:13px;color:var(--ink2);opacity:.85}
+html[data-theme=dark] .outline .cap2{color:var(--ink2)}
+@media(max-width:820px){
+  /* 手機抽屜裡只有最上面的標題要黏住，裝備區的標題跟著捲 */
+  .side .outline .cap2{position:static;margin:10px 0 0;padding:14px 8px 8px;border-radius:0;background:none}
+}

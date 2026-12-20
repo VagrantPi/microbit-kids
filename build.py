@@ -204,11 +204,25 @@ def _sgroup(key, href, em, label, cur, subs, last=False):
             f'<div class="ssub">{rows}</div></div>')
 
 def sidebar(cur):
+    # 2026-12-20 重排：主線課程放上面、補充區放下面，各有一個標題，跟首頁的分組一致。
+    # 以前是積木入門／圖鑑／遊戲區（9 月陸續加的補充區）釘在最上面，主線課被擠到下面，
+    # 中間只有一條虛線，孩子看不出「下面要照順序走、上面隨時可以用」。
     # .sideclose 只在手機抽屜裡出現（style.css），孩子不一定知道點旁邊暗暗的地方可以關
-    rows = ['<nav class="outline"><div class="cap">🗺️ 課程地圖'
+    rows = ['<nav class="outline" aria-label="課程地圖"><div class="cap">🗺️ 冒險地圖'
             '<button class="sideclose" type="button" aria-label="關起課程地圖">✕ 關起來</button></div>']
-    # 圖鑑和遊戲區都不是「課」，所以不放進 LESSONS（免得課程編號跟著跑掉），單獨釘在最上面。
+    # 主線：照順序走。做完的課，app.js 會在後面加 ✓（看 mb_done_<id>，跟首頁地圖同一份紀錄）
+    for i, L in enumerate(LESSONS):
+        pre = "準備 ·" if L["id"] == "l0" else f"{i}."
+        if L["status"] == "open":
+            c = " cur" if L["id"] == cur else ""
+            rows.append(f'<a class="lrow{c}" href="{L["id"]}.html" data-lesson="{L["id"]}"><span class="em">{L["em"]}</span>'
+                        f'<span>{pre} {esc(L["short"])}</span></a>')
+        else:
+            rows.append(f'<span class="lrow soon"><span class="em">{L["em"]}</span>'
+                        f'<span>{pre} {esc(L["short"])}</span><span class="lock">🔒</span></span>')
+    # 補充區：圖鑑和遊戲區都不是「課」，所以不放進 LESSONS（免得課程編號跟著跑掉）。
     # 積木入門和遊戲區底下各有好幾頁，做成抽屜（2026-10-17 使用者回報章節頁在側邊欄找不到）。
+    rows.append('<div class="cap cap2">🎒 裝備區<span class="capnote">隨時可以用</span></div>')
     rows.append(_sgroup("learn", "learn", "🧱", "積木入門", cur,
                         [(f"learn{n}", ch["em"], f"{n}. {ch['title']}", f"learn{n}")
                          for n, ch in enumerate(LEARN_CHAPTERS, 1)]))
@@ -216,16 +230,7 @@ def sidebar(cur):
     rows.append(f'<a class="lrow tool{cb}" href="blocks.html"><span class="em">🔍</span>'
                 f'<span>積木圖鑑</span></a>')
     rows.append(_sgroup("games", "101", "🎮", "101 遊戲區", cur,
-                        [(g["id"], g["em"], g["title"], None) for g in GAMES], last=True))
-    for i, L in enumerate(LESSONS):
-        pre = "準備 ·" if L["id"] == "l0" else f"{i}."
-        if L["status"] == "open":
-            c = " cur" if L["id"] == cur else ""
-            rows.append(f'<a class="lrow{c}" href="{L["id"]}.html"><span class="em">{L["em"]}</span>'
-                        f'<span>{pre} {esc(L["short"])}</span></a>')
-        else:
-            rows.append(f'<span class="lrow soon"><span class="em">{L["em"]}</span>'
-                        f'<span>{pre} {esc(L["short"])}</span><span class="lock">🔒</span></span>')
+                        [(g["id"], g["em"], g["title"], None) for g in GAMES]))
     rows.append('</nav>')
     return '<aside class="side">' + ''.join(rows) + '</aside>'
 
@@ -793,7 +798,7 @@ def done_badge():
 
 def top(lid, label, title):
     L = [x for x in LESSONS if x["id"] == lid][0]
-    return (f'<div class="crumb"><a href="index.html">課程地圖</a> / {lesson_no(L)}</div>'
+    return (f'<div class="crumb"><a href="index.html">冒險地圖</a> / {lesson_no(L)}</div>'
             f'<span class="eyebrow">{label}</span>' + done_badge() + f'<h1>{title}</h1>')
 
 def write(lid, body, title):
@@ -970,7 +975,7 @@ def build_blocks():
         for c in DEX_CATS)
 
     body = (
-        '<div class="crumb"><a href="index.html">課程地圖</a> / 積木圖鑑</div>'
+        '<div class="crumb"><a href="index.html">冒險地圖</a> / 積木圖鑑</div>'
         '<span class="eyebrow">認識積木</span>'
         '<span id="dexBadge" class="eyebrow" style="display:none;background:var(--go-ink);color:#fff;margin-left:8px">'
         '🎉 全部收集完成！</span>'
@@ -1946,7 +1951,7 @@ def build_learn():
             else ("l0", "準備篇：送進板子")
         later = "⭐⭐ 下一章開頭還記得（暖身題）" if n < total else "⭐⭐ 準備篇開頭還記得（暖身題）"
         body = (
-            '<div class="crumb"><a href="index.html">課程地圖</a> / '
+            '<div class="crumb"><a href="index.html">冒險地圖</a> / '
             f'<a href="learn.html">積木入門</a> / 第 {n} 章</div>'
             f'<span class="eyebrow">積木入門 · 第 {n} 章</span>' + done_badge()
             + f'<h1>{ch["em"]} {ch["title"]}</h1>'
@@ -1976,7 +1981,7 @@ def build_learn():
                      '<span class="stars"><i class="s1">⭐ 通關</i><i class="s2">⭐⭐ 還記得</i></span></a>')
     cards.append('</div>')
     body = (
-        '<div class="crumb"><a href="index.html">課程地圖</a> / 積木入門</div>'
+        '<div class="crumb"><a href="index.html">冒險地圖</a> / 積木入門</div>'
         '<span class="eyebrow">一次認識一塊</span>'
         '<h1>🧱 積木入門</h1>'
         + goal("🧱", f"把最常用的 <b>{len(LEARN)} 塊</b>積木分成 <b>{total} 章</b>，一章一章認識。")
@@ -3230,7 +3235,7 @@ def covered_ids():
 
 def game_top(gid, label, title):
     G = game_by_id(gid)
-    return (f'<div class="crumb"><a href="index.html">課程地圖</a> / '
+    return (f'<div class="crumb"><a href="index.html">冒險地圖</a> / '
             f'<a href="101.html">101 遊戲區</a> / {esc(G["title"])}</div>'
             f'<span class="eyebrow">{esc(label)}</span>' + done_badge() + f'<h1>{title}</h1>')
 
@@ -3294,7 +3299,7 @@ def build_games_hub():
                      '<div class="uses">' + items + '</div>')
 
     body = (
-        '<div class="crumb"><a href="index.html">課程地圖</a> / 101 遊戲區</div>'
+        '<div class="crumb"><a href="index.html">冒險地圖</a> / 101 遊戲區</div>'
         '<span class="eyebrow">動手做遊戲</span>'
         '<h1>🎮 101 遊戲區</h1>'
 
